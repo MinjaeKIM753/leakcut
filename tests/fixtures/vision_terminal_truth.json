@@ -1,0 +1,62 @@
+[
+ {
+  "kind": "openai_key",
+  "value": "sk-FAKEdemo7Qx2Lm9Vt4Rb8Nc3Wz6",
+  "box": [
+   283,
+   159,
+   751,
+   184
+  ]
+ },
+ {
+  "kind": "aws_key",
+  "value": "AKIAFAKE7DEMO3XQ9ZLT",
+  "box": [
+   330,
+   221,
+   642,
+   246
+  ]
+ },
+ {
+  "kind": "github_token",
+  "value": "ghp_FAKEdemoA1b2C3d4E5f6G7h8J9k0L1m2N3p4",
+  "box": [
+   252,
+   283,
+   876,
+   308
+  ]
+ },
+ {
+  "kind": "email",
+  "value": "jane.fake@demo-shop.example.com",
+  "box": [
+   237,
+   345,
+   720,
+   370
+  ]
+ },
+ {
+  "kind": "card",
+  "value": "4111 1111 1111 1111",
+  "box": [
+   268,
+   531,
+   564,
+   551
+  ]
+ },
+ {
+  "kind": "kr_phone",
+  "value": "010-1234-5678",
+  "box": [
+   190,
+   593,
+   393,
+   613
+  ]
+ }
+]

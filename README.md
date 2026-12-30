@@ -76,6 +76,9 @@ over the box → re-scan.
 
 ```bash
 pip install "leakcut[vision]"   # adds Pillow for compositing
+# read the frame with Cloud Vision (uploads it to Google), or --ocr tesseract to stay local
+export GOOGLE_VISION_API_KEY=...
+leakcut cover-frame frame.png --ocr google -o covered.png
 # offline: composite from a saved Vision response, no key needed
 leakcut cover-frame frame.png --vision-json saved_response.json -o covered.png
 ```
@@ -84,15 +87,15 @@ leakcut cover-frame frame.png --vision-json saved_response.json -o covered.png
 from leakcut import sample_frames, GoogleVisionClient, secrets_in_boxes
 from leakcut.compose import cover_image
 
-client = GoogleVisionClient()                 # sends no key; the proxy injects it
+client = GoogleVisionClient()                 # key from GOOGLE_VISION_API_KEY
 for frame in sample_frames("demo.mp4", "frames/", fps=1):
     places = secrets_in_boxes(client.boxes(frame))
     if places:
         cover_image(frame, places, frame.replace("frames/", "clean/"))
 ```
 
-The real OCR call needs the Vision API enabled and a key (header
-`x-goog-api-key`). **Cost:** Vision's first 1,000 images per month are free,
+The real OCR call needs the Cloud Vision API enabled and a standard API key. Keys
+bound to a service account (`AQ.…`) get a 401 from Vision. **Cost:** Vision's first 1,000 images per month are free,
 then $1.50 per 1,000 — one sampled frame is one image, so a short demo sampled a
 few times a second stays free. Everything except that one call runs offline, and
 the tests replay a saved response (`SavedVisionClient`) so no key is needed to

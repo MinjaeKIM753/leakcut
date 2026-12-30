@@ -12,6 +12,16 @@ from typing import List
 from .boxes import Placement
 
 
+def _text_colour(patch, fill: tuple) -> tuple:
+    """The colour in the patch furthest from its background: the original text's."""
+    colours = patch.getcolors(patch.width * patch.height) or []
+    best = max((c for _, c in colours), default=fill,
+               key=lambda c: sum(abs(a - b) for a, b in zip(c, fill)))
+    if sum(abs(a - b) for a, b in zip(best, fill)) > 90:
+        return best
+    return (20, 20, 20) if sum(fill) > 420 else (235, 235, 235)
+
+
 def cover_image(image_path: str, placements: List[Placement], out_path: str,
                 box_only: bool = False) -> str:
     """Write out_path = image with each secret covered by its fake value."""
@@ -26,16 +36,21 @@ def cover_image(image_path: str, placements: List[Placement], out_path: str,
         x0, y0, x1, y1 = p.box
         # Sample the box's own top-left pixel so the patch blends in.
         fill = img.getpixel((max(0, x0), max(0, y0)))
-        draw.rectangle([x0, y0, x1, y1], fill=fill)
+        colour = _text_colour(img.crop((x0, y0, x1, y1)), fill)
+        # OCR boxes hug the glyphs; one extra pixel hides their soft edges.
+        draw.rectangle([x0 - 1, y0 - 1, x1 + 1, y1 + 1], fill=fill)
         if not box_only:
-            height = max(8, y1 - y0 - 2)
-            try:
-                font = ImageFont.truetype("DejaVuSansMono.ttf", height)
-            except Exception:
-                font = ImageFont.load_default()
-            # dark text on light patch, light on dark, by luminance
-            lum = 0.299 * fill[0] + 0.587 * fill[1] + 0.114 * fill[2]
-            colour = (20, 20, 20) if lum > 140 else (235, 235, 235)
-            draw.text((x0 + 2, y0 + 1), p.fake, fill=colour, font=font)
+            size = max(8, y1 - y0)
+            while True:
+                try:
+                    font = ImageFont.truetype("DejaVuSansMono.ttf", size)
+                except OSError:
+                    font = ImageFont.load_default()
+                    break
+                # Shrink until the fake fits, so it never runs over its neighbour.
+                if size <= 8 or draw.textlength(p.fake, font=font) <= x1 - x0:
+                    break
+                size -= 1
+            draw.text((x0, (y0 + y1) / 2), p.fake, fill=colour, font=font, anchor="lm")
     img.save(out_path)
     return out_path

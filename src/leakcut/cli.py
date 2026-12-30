@@ -57,6 +57,8 @@ def main(argv=None) -> int:
     pf.add_argument("--cover", help="which leaks to cover, comma list of: screen,mouth "
                                     "(default: whatever the inputs allow)")
     pf.add_argument("--vision-json", help="a saved Cloud Vision annotate response (for screen text)")
+    pf.add_argument("--ocr", choices=["google", "tesseract"],
+                    help="read the frame now instead of using --vision-json; google uploads it to Cloud Vision")
     pf.add_argument("--box-only", action="store_true", help="screen: draw a patch, don't write the fake value")
     pf.add_argument("--mouth", choices=["blur", "box"], help="cover the speaker's lower face")
     pf.add_argument("--face-box", action="append", metavar="x0,y0,x1,y1",
@@ -86,24 +88,28 @@ def main(argv=None) -> int:
             # Without an explicit --cover, do what the inputs allow.
             if not a.cover:
                 cfg.leaks = set()
-                if a.vision_json:
+                if a.vision_json or a.ocr:
                     cfg.leaks.add(Leak.SCREEN)
                 if a.mouth or a.face_box:
                     cfg.leaks.add(Leak.MOUTH)
             if not cfg.leaks:
-                print("nothing to cover: pass --vision-json (screen) and/or --mouth",
+                print("nothing to cover: pass --ocr or --vision-json (screen) and/or --mouth",
                       file=sys.stderr)
                 return 2
 
             work, did = a.image, []
             if cfg.wants(Leak.SCREEN):
-                if not a.vision_json:
-                    print("error: --cover screen needs --vision-json", file=sys.stderr)
+                if not (a.vision_json or a.ocr):
+                    print("error: --cover screen needs --ocr or --vision-json", file=sys.stderr)
                     return 2
-                from .vision import SavedVisionClient
+                from .vision import GoogleVisionClient, SavedVisionClient, TesseractClient
                 from .boxes import secrets_in_boxes
                 from .compose import cover_image
-                places = secrets_in_boxes(SavedVisionClient.from_file(a.vision_json).boxes(a.image))
+                if a.vision_json:
+                    client = SavedVisionClient.from_file(a.vision_json)
+                else:
+                    client = GoogleVisionClient() if a.ocr == "google" else TesseractClient()
+                places = secrets_in_boxes(client.boxes(a.image))
                 if places:
                     cover_image(work, places, a.out, box_only=cfg.box_only)
                     work = a.out
