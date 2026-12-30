@@ -1,4 +1,4 @@
-"""Cover the lower face so lip-reading can't recover what was said.
+"""Cover the lower face to make lip-reading harder.
 
 Lip-reading models read cheeks and jaw, not just the lips
 (https://arxiv.org/pdf/2003.03206), so leakcut covers the whole lower face, not
@@ -77,7 +77,7 @@ def cover_lower_face(image_path: str, faces: Sequence[Box], out_path: str,
             continue
         if mode == "box":
             draw.rectangle([x0, y0, x1, y1], fill=(0, 0, 0))
-        else:  # pixelate: shrink then scale back so lip motion can't be recovered
+        else:  # pixelate: shrink then scale back to hide lip motion
             crop = img.crop((x0, y0, x1, y1))
             small = crop.resize((max(1, (x1 - x0) // 16), max(1, (y1 - y0) // 16)))
             img.paste(small.resize((x1 - x0, y1 - y0)), (x0, y0))

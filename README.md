@@ -121,8 +121,9 @@ leakcut cover-frame frame.png --mouth blur -o covered.png          # auto-detect
 leakcut cover-frame frame.png --mouth box --face-box 60,120,260,440 -o covered.png
 ```
 
-`--mouth blur` pixelates the region so motion can't be recovered; `--mouth box`
-paints it solid. Face detection is pluggable like OCR: `OpenCVFaceDetector`, or
+`--mouth blur` pixelates the region, `--mouth box` paints it
+solid. Neither has been tested against a lip-reading model yet, so use `box` when
+it matters. Face detection is pluggable like OCR: `OpenCVFaceDetector`, or
 pass `--face-box` yourself (no model, no dependency).
 
 ## Pick what to cover
