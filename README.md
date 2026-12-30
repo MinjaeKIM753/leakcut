@@ -1,7 +1,7 @@
 # leakcut
 
 <p align="center">
-  <img src="header.png" alt="leakcut" width="640">
+  <img src="header.png" alt="leakcut: finds API keys, emails, card numbers and GPS tags in a demo video and covers them with harmless fakes." width="820">
 </p>
 
 <p align="center">Find what a demo video leaks, on screen and in its metadata, before you publish it.</p>
