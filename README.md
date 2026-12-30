@@ -109,6 +109,34 @@ works, so you are not tied to Cloud Vision:
 Note that metadata stripping and verification need no OCR at all; OCR is only for
 locating on-screen text to box.
 
+## Cover the lower face (lip-reading) (optional, v0.4)
+
+Someone can read a password or PIN off the speaker's lips. leakcut covers the
+**whole lower face**, not a tight mouth box — lip-reading models read cheeks and
+jaw too ([arXiv 2003.03206](https://arxiv.org/pdf/2003.03206)).
+
+```bash
+pip install 'leakcut[mouth]'    # Pillow + OpenCV, for auto face detection
+leakcut cover-frame frame.png --mouth blur -o covered.png          # auto-detect faces
+leakcut cover-frame frame.png --mouth box --face-box 60,120,260,440 -o covered.png
+```
+
+`--mouth blur` pixelates the region so motion can't be recovered; `--mouth box`
+paints it solid. Face detection is pluggable like OCR: `OpenCVFaceDetector`, or
+pass `--face-box` yourself (no model, no dependency).
+
+## Pick what to cover
+
+You rarely want every channel touched. Choose with `--cover`:
+
+```bash
+leakcut cover-frame frame.png --cover screen,mouth --vision-json saved.json --mouth blur -o out.png
+leakcut cover-frame frame.png --cover mouth --mouth blur -o out.png     # lower face only
+```
+
+`CoverConfig` is the same choice in code — `metadata`, `screen`, `mouth` today;
+`key_sound` and `reflection` are measured but not auto-covered yet.
+
 ```python
 from leakcut import scan_text
 for hit in scan_text(open("frames.txt", encoding="utf-8").read()):

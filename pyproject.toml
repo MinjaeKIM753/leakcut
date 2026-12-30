@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "leakcut"
-version = "0.3.0"
+version = "0.4.0"
 description = "Find what a demo video leaks on screen and in metadata, before you publish it"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -15,6 +15,7 @@ dependencies = []
 dev = ["pytest>=7", "pillow"]
 vision = ["pillow"]            # image compositing; cloud OCR needs only a key
 tesseract = ["pillow", "pytesseract"]   # local, free, offline OCR (plus the tesseract binary)
+mouth = ["pillow", "opencv-python"]     # lower-face (lip-reading) covering with auto face detection
 
 [project.scripts]
 leakcut = "leakcut.cli:main"
