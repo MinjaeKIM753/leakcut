@@ -67,3 +67,43 @@ def test_cli_scan_text(tmp_path):
     assert out.returncode == 1  # something leaked
     data = json.loads(out.stdout)
     assert data["clean"] is False and data["screen"][0]["kind"] == "openai_key"
+
+
+def test_fake_for_is_safe_but_shaped():
+    from leakcut import fake_for, scan_text
+    # the fake card must itself pass Luhn (so it reads as a real number on screen)
+    assert any(h.kind == "card" for h in scan_text(fake_for("card")))
+    assert fake_for("email") == "user@example.com"
+    assert fake_for("kr_rrn") == "000000-0000000"
+    assert fake_for("unknown_kind") == "REDACTED"
+
+
+def test_cover_plan_without_ffmpeg_path():
+    from leakcut import Report, cover
+    from leakcut.patterns import Hit
+    rep = Report(source="x.mp4", screen=[Hit("openai_key", "…ABCD", 0, 5)])
+    res = cover(rep, dst=None)  # no dst → plan only, no ffmpeg
+    assert res.output is None
+    assert res.screen_plan[0]["kind"] == "openai_key"
+    assert res.screen_plan[0]["fake"].startswith("sk-")
+    assert "paste these over" in res.as_markdown()
+
+
+def test_strip_metadata_removes_tags(tmp_path):
+    import shutil
+    import subprocess
+    if shutil.which("ffmpeg") is None or shutil.which("ffprobe") is None:
+        import pytest
+        pytest.skip("ffmpeg/ffprobe not installed")
+    src = tmp_path / "in.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
+                    "-i", "color=c=navy:s=120x90:d=1",
+                    "-metadata", "location=+37.56+126.97/",
+                    "-metadata", "comment=secret demo", str(src)], check=True)
+    from leakcut import flag, read_metadata, cover, Report
+    rep = Report(source=str(src), meta=flag(read_metadata(str(src))))
+    assert rep.meta  # the source really does carry tags
+    dst = tmp_path / "out.mp4"
+    res = cover(rep, str(dst))
+    assert res.metadata_clean and dst.exists()
+    assert flag(read_metadata(str(dst))) == []  # verified clean

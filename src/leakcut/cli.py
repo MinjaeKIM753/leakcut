@@ -3,6 +3,7 @@
   leakcut scan video.mp4                 metadata only (needs ffprobe)
   leakcut scan video.mp4 --text ocr.txt  also scan text you pulled from frames
   leakcut scan-text ocr.txt              scan a text file alone, no video
+  leakcut cover video.mp4 -o clean.mp4   strip metadata + plan screen covers
 
 Finding on-screen secrets needs text from the frames first. Pull it with your
 own OCR or a vision model, save it to a file, and pass it with --text. The
@@ -18,6 +19,7 @@ import sys
 from .patterns import scan_text
 from .metadata import read_metadata, flag
 from .report import Report
+from .cover import cover
 
 
 def _scan(video, text_path):
@@ -43,12 +45,23 @@ def main(argv=None) -> int:
     pt.add_argument("text")
     pt.add_argument("--json", action="store_true")
 
+    pc = sub.add_parser("cover", help="strip metadata to -o and plan on-screen covers")
+    pc.add_argument("video")
+    pc.add_argument("-o", "--out", required=True, help="where to write the cleaned video")
+    pc.add_argument("--text", help="text pulled from the frames (OCR / vision model)")
+
     a = p.parse_args(argv)
     try:
         if a.cmd == "scan":
             rep = _scan(a.video, a.text)
         elif a.cmd == "scan-text":
             rep = _scan(None, a.text)
+        elif a.cmd == "cover":
+            rep = _scan(a.video, a.text)
+            res = cover(rep, a.out)
+            print(res.as_markdown())
+            # non-zero if metadata could not be fully cleaned or screens remain
+            return 0 if (res.metadata_clean and not res.screen_plan) else 1
         else:
             p.print_help()
             return 0

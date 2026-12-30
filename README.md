@@ -37,8 +37,8 @@ leakcut is one pipeline: **find → attack → cover → verify**.
 |---|---|---|
 | find | on-screen text, reflections, metadata, keystroke/lip channels | metadata + secret patterns done |
 | attack | try to recover blurred/small text with a vision model, to confirm a real leak | measured on GPT-6.3 Astra (see notes) |
-| cover | replace with a box or a plausible fake, strip metadata | next |
-| verify | re-run the attack, report before/after | next |
+| cover | strip metadata for real; hand back a safe fake per on-screen secret | metadata done; screen plan done |
+| verify | re-scan the cleaned file and confirm it's clean | done for metadata |
 
 An early measurement with GPT-6.3 Astra: blurred credentials did not leak and
 direct recovery was refused, but **small on-screen text and reflections** read
@@ -53,14 +53,21 @@ pip install git+https://github.com/MinjaeKIM753/leakcut
 ```
 
 ```bash
-leakcut scan demo.mp4                     # metadata only
-leakcut scan demo.mp4 --text frames.txt   # also scan text you pulled from frames
-leakcut scan-text frames.txt --json       # scan a text file alone
+leakcut scan demo.mp4                      # metadata only
+leakcut scan demo.mp4 --text frames.txt    # also scan text you pulled from frames
+leakcut scan-text frames.txt --json        # scan a text file alone
+leakcut cover demo.mp4 -o clean.mp4 --text frames.txt   # strip metadata + plan covers
 ```
 
 `frames.txt` is whatever text you got out of the frames — run your own OCR or a
 vision model over the video and save the text. The exit code is non-zero when
 something leaks, so it drops into CI.
+
+`cover` writes `clean.mp4` with every container tag removed (and re-reads it to
+confirm), then prints a table: for each on-screen secret, a **safe fake to paste
+over it** — a redaction that still looks like a real demo, not a black bar.
+leakcut has the text, not the pixel box, so you place the fakes; then re-scan to
+confirm.
 
 ```python
 from leakcut import scan_text
