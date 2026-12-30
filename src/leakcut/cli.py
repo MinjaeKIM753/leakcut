@@ -50,6 +50,13 @@ def main(argv=None) -> int:
     pc.add_argument("-o", "--out", required=True, help="where to write the cleaned video")
     pc.add_argument("--text", help="text pulled from the frames (OCR / vision model)")
 
+    pf = sub.add_parser("cover-frame",
+                        help="box out secrets on one image using a saved Vision JSON (no key)")
+    pf.add_argument("image")
+    pf.add_argument("--vision-json", required=True, help="a saved Cloud Vision annotate response")
+    pf.add_argument("-o", "--out", required=True)
+    pf.add_argument("--box-only", action="store_true", help="draw a patch, don't write the fake value")
+
     a = p.parse_args(argv)
     try:
         if a.cmd == "scan":
@@ -62,6 +69,20 @@ def main(argv=None) -> int:
             print(res.as_markdown())
             # non-zero if metadata could not be fully cleaned or screens remain
             return 0 if (res.metadata_clean and not res.screen_plan) else 1
+        elif a.cmd == "cover-frame":
+            from .vision import SavedVisionClient
+            from .boxes import secrets_in_boxes
+            from .compose import cover_image
+            boxes = SavedVisionClient.from_file(a.vision_json).boxes(a.image)
+            places = secrets_in_boxes(boxes)
+            if not places:
+                print("no on-screen secrets found in the OCR text", file=sys.stderr)
+                return 0
+            cover_image(a.image, places, a.out, box_only=a.box_only)
+            print(f"covered {len(places)} secret(s) → {a.out}")
+            for pl in places:
+                print(f"  {pl.hit.kind} at {pl.box} → {pl.fake}")
+            return 1
         else:
             p.print_help()
             return 0

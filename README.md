@@ -35,9 +35,9 @@ leakcut is one pipeline: **find → attack → cover → verify**.
 
 | Stage | What | Status |
 |---|---|---|
-| find | on-screen text, reflections, metadata, keystroke/lip channels | metadata + secret patterns done |
+| find | on-screen text (+ boxes via OCR), reflections, metadata, keystroke/lip | metadata + secret patterns + Vision boxes done |
 | attack | try to recover blurred/small text with a vision model, to confirm a real leak | measured on GPT-6.3 Astra (see notes) |
-| cover | strip metadata for real; hand back a safe fake per on-screen secret | metadata done; screen plan done |
+| cover | strip metadata for real; paste a safe fake over each on-screen secret | metadata done; box compositing done (needs OCR) |
 | verify | re-scan the cleaned file and confirm it's clean | done for metadata |
 
 An early measurement with GPT-6.3 Astra: blurred credentials did not leak and
@@ -66,8 +66,37 @@ something leaks, so it drops into CI.
 `cover` writes `clean.mp4` with every container tag removed (and re-reads it to
 confirm), then prints a table: for each on-screen secret, a **safe fake to paste
 over it** — a redaction that still looks like a real demo, not a black bar.
-leakcut has the text, not the pixel box, so you place the fakes; then re-scan to
-confirm.
+
+## Pixel boxes with OCR (optional)
+
+To place the covers automatically, leakcut needs to know *where* each secret is,
+which means OCR that returns bounding boxes. Cloud Vision does. With that, the
+flow is: sample frames → OCR each → find secrets in the text → paste the fake
+over the box → re-scan.
+
+```bash
+pip install "leakcut[vision]"   # adds Pillow for compositing
+# offline: composite from a saved Vision response, no key needed
+leakcut cover-frame frame.png --vision-json saved_response.json -o covered.png
+```
+
+```python
+from leakcut import sample_frames, GoogleVisionClient, secrets_in_boxes
+from leakcut.compose import cover_image
+
+client = GoogleVisionClient()                 # sends no key; the proxy injects it
+for frame in sample_frames("demo.mp4", "frames/", fps=1):
+    places = secrets_in_boxes(client.boxes(frame))
+    if places:
+        cover_image(frame, places, frame.replace("frames/", "clean/"))
+```
+
+The real OCR call needs the Vision API enabled and a key (header
+`x-goog-api-key`). **Cost:** Vision's first 1,000 images per month are free,
+then $1.50 per 1,000 — one sampled frame is one image, so a short demo sampled a
+few times a second stays free. Everything except that one call runs offline, and
+the tests replay a saved response (`SavedVisionClient`) so no key is needed to
+develop against it.
 
 ```python
 from leakcut import scan_text
