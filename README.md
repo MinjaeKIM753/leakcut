@@ -1,0 +1,71 @@
+# leakcut
+
+<p align="center">Find what a demo video leaks — on screen and in its metadata — before you publish it.</p>
+
+<p align="center">
+  <img alt="python" src="https://img.shields.io/badge/python-3.9%2B-3776ab">
+  <img alt="deps" src="https://img.shields.io/badge/dependencies-0-brightgreen">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-lightgrey">
+</p>
+
+## Why
+
+Teams record demos, tutorials and bug repros and ship them. The pixels get a
+quick look; the rest doesn't. A single frame can show an API key in a terminal,
+an email in a notification, a token in a URL — and the file carries GPS tags,
+a device model, the account name baked in by the screen recorder.
+
+Tools that blur a region already exist. The gap this fills is **checking what a
+general vision model can still read**, and the **channels nobody looks at**:
+small on-screen text, reflections, and metadata.
+
+## What works now (v0.1)
+
+- **Metadata scan** — reads the container tags with ffprobe and flags GPS,
+  device make/model, author, serial and free-text comments.
+- **On-screen secret scan** — give it text pulled from the frames (your OCR or
+  a vision model) and it finds API keys (OpenAI, AWS, GitHub, Google, Stripe,
+  Slack), JWTs, private keys, cards (Luhn-checked), emails, Korean phone
+  numbers and RRNs. Every hit is **masked in the report**, so the report never
+  prints the secret in full.
+
+## The plan
+
+leakcut is one pipeline: **find → attack → cover → verify**.
+
+| Stage | What | Status |
+|---|---|---|
+| find | on-screen text, reflections, metadata, keystroke/lip channels | metadata + secret patterns done |
+| attack | try to recover blurred/small text with a vision model, to confirm a real leak | measured on GPT-6.3 Astra (see notes) |
+| cover | replace with a box or a plausible fake, strip metadata | next |
+| verify | re-run the attack, report before/after | next |
+
+An early measurement with GPT-6.3 Astra: blurred credentials did not leak and
+direct recovery was refused, but **small on-screen text and reflections** read
+easily, and silent **lip movement** recovered 56% of words on a tiny-vocabulary
+set. So the first thing worth covering is visible/reflected screen text, not
+keystroke sound.
+
+## Quick start
+
+```bash
+pip install git+https://github.com/MinjaeKIM753/leakcut
+```
+
+```bash
+leakcut scan demo.mp4                     # metadata only
+leakcut scan demo.mp4 --text frames.txt   # also scan text you pulled from frames
+leakcut scan-text frames.txt --json       # scan a text file alone
+```
+
+`frames.txt` is whatever text you got out of the frames — run your own OCR or a
+vision model over the video and save the text. The exit code is non-zero when
+something leaks, so it drops into CI.
+
+```python
+from leakcut import scan_text
+for hit in scan_text(open("frames.txt", encoding="utf-8").read()):
+    print(hit.kind, hit.masked)
+```
+
+MIT.

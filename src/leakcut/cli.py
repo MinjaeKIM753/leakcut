@@ -1,0 +1,65 @@
+"""Command line.
+
+  leakcut scan video.mp4                 metadata only (needs ffprobe)
+  leakcut scan video.mp4 --text ocr.txt  also scan text you pulled from frames
+  leakcut scan-text ocr.txt              scan a text file alone, no video
+
+Finding on-screen secrets needs text from the frames first. Pull it with your
+own OCR or a vision model, save it to a file, and pass it with --text. The
+masking in the report means the report itself never prints the secret in full.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from .patterns import scan_text
+from .metadata import read_metadata, flag
+from .report import Report
+
+
+def _scan(video, text_path):
+    rep = Report(source=video or text_path)
+    if video:
+        rep.meta = flag(read_metadata(video))
+    if text_path:
+        with open(text_path, encoding="utf-8") as f:
+            rep.screen = scan_text(f.read())
+    return rep
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="leakcut")
+    sub = p.add_subparsers(dest="cmd")
+
+    ps = sub.add_parser("scan", help="scan a video's metadata (and optional frame text)")
+    ps.add_argument("video")
+    ps.add_argument("--text", help="text pulled from the frames (OCR / vision model)")
+    ps.add_argument("--json", action="store_true")
+
+    pt = sub.add_parser("scan-text", help="scan a text file alone")
+    pt.add_argument("text")
+    pt.add_argument("--json", action="store_true")
+
+    a = p.parse_args(argv)
+    try:
+        if a.cmd == "scan":
+            rep = _scan(a.video, a.text)
+        elif a.cmd == "scan-text":
+            rep = _scan(None, a.text)
+        else:
+            p.print_help()
+            return 0
+    except (RuntimeError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+    print(json.dumps(rep.as_dict(), ensure_ascii=False, indent=2) if a.json
+          else rep.as_markdown())
+    return 0 if rep.clean else 1  # non-zero exit when something leaks
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

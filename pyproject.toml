@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "leakcut"
+version = "0.1.0"
+description = "Find what a demo video leaks on screen and in metadata, before you publish it"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+leakcut = "leakcut.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/MinjaeKIM753/leakcut"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/leakcut"]
