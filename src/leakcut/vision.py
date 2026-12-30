@@ -5,9 +5,10 @@ use:
 
 - `SavedVisionClient` replays a saved JSON response — no network, no key. The
   tests and offline development run on this.
-- `GoogleVisionClient` calls Cloud Vision for real. It sends no key itself: in
-  this project the network proxy injects `x-goog-api-key`, exactly like the
-  Gemini setup. Enable the Vision API and add the key, then it works.
+- `GoogleVisionClient` calls Cloud Vision for real. It takes the key from
+  `GOOGLE_VISION_API_KEY`; with none set it sends no key, for setups where a
+  proxy adds it. Use a standard API key: Vision answers 401 to keys bound to a
+  service account (the ones starting with `AQ.`).
 
 Cost, for reference: Vision's first 1,000 images each month are free, then
 $1.50 per 1,000. One sampled frame is one image, so a short demo sampled a few
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import urllib.request
 from typing import List, Protocol
 
@@ -84,7 +86,7 @@ class TesseractClient:
 
 
 class GoogleVisionClient:
-    """Call Cloud Vision images:annotate. Sends no key — the proxy injects it."""
+    """Call Cloud Vision images:annotate."""
 
     ENDPOINT = "https://vision.googleapis.com/v1/images:annotate"
 
@@ -99,8 +101,12 @@ class GoogleVisionClient:
             "image": {"content": content},
             "features": [{"type": self.feature}],
         }]}).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        key = os.environ.get("GOOGLE_VISION_API_KEY")
+        if key:
+            headers["x-goog-api-key"] = key
         req = urllib.request.Request(self.endpoint, data=body,
-                                     headers={"Content-Type": "application/json"},
+                                     headers=headers,
                                      method="POST")
         with urllib.request.urlopen(req, timeout=30) as r:
             return parse_vision_response(json.loads(r.read().decode("utf-8")))
