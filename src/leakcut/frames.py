@@ -1,6 +1,6 @@
 """Sample frames from a video for OCR. Needs ffmpeg; no key.
 
-We don't OCR every frame — most repeat. One frame per second (default) is plenty
+We don't OCR every frame, since most repeat. One frame per second (default) is plenty
 to catch a credential that sits on screen, and keeps the Vision bill near zero.
 """
 

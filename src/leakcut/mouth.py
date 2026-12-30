@@ -4,7 +4,7 @@ Lip-reading models read cheeks and jaw, not just the lips
 (https://arxiv.org/pdf/2003.03206), so leakcut covers the whole lower face, not
 a tight mouth box. Face detection is pluggable the same way OCR is: anything
 with ``.faces(path) -> list[box]`` works, or you pass the boxes yourself (no
-model, no dependency — the OCR-less path for this channel too).
+model, no dependency: the OCR-less path for this channel too).
 """
 
 from __future__ import annotations

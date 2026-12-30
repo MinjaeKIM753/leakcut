@@ -5,8 +5,8 @@ Two things are coverable at v0.1:
 - **Metadata** is stripped for real. `strip_metadata` writes a copy with every
   container tag removed (ffmpeg `-map_metadata -1`), then re-reads it so the
   result says, not guesses, that the tags are gone.
-- **On-screen secrets** can't be boxed here — finding them took text pulled from
-  the frames, not pixel positions — so instead we hand back a **cover plan**: for
+- **On-screen secrets** can't be boxed here (finding them took text pulled from
+  the frames, not pixel positions), so instead we hand back a **cover plan**: for
   each secret, a plausible fake you can paste over it rather than a black bar, so
   the demo still looks real. Swapping a real key for a fake one is the difference
   this project is arguing for.
@@ -65,15 +65,15 @@ class CoverResult:
         if self.output:
             verdict = "all identifying metadata removed" if self.metadata_clean \
                 else f"still present: {', '.join(self.still_present)}"
-            lines += [f"Wrote `{self.output}` — {verdict}.",
-                      f"Metadata stripped: {', '.join(self.stripped) or '— none found'}.", ""]
+            lines += [f"Wrote `{self.output}`: {verdict}.",
+                      f"Metadata stripped: {', '.join(self.stripped) or 'none found'}.", ""]
         if self.screen_plan:
-            lines += ["## On-screen secrets — paste these over the originals", "",
+            lines += ["## On-screen secrets: paste these over the originals", "",
                       "| kind | found | cover with |", "|---|---|---|"]
             for p in self.screen_plan:
                 lines.append(f"| {p['kind']} | `{p['masked']}` | `{p['fake']}` |")
             lines.append("")
-            lines.append("_leakcut has the text, not the pixel box — place these by hand "
+            lines.append("_leakcut has the text, not the pixel box. Place these by hand "
                          "or with your editor, then re-scan to confirm._")
         return "\n".join(lines)
 

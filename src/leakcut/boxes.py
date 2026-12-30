@@ -6,7 +6,7 @@ bounding boxes** (Google Cloud Vision, for one) gives the position, so a secret
 can be covered in the right place instead of by hand.
 
 Pure stdlib. Parsing a saved response and mapping it to secrets needs no network
-and no key — only the actual OCR call (see vision.py) and the image compositing
+and no key. Only the actual OCR call (see vision.py) and the image compositing
 (see compose.py, which needs Pillow) touch anything external.
 """
 

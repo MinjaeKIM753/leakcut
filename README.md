@@ -1,6 +1,10 @@
 # leakcut
 
-<p align="center">Find what a demo video leaks — on screen and in its metadata — before you publish it.</p>
+<p align="center">
+  <img src="header.png" alt="leakcut" width="640">
+</p>
+
+<p align="center">Find what a demo video leaks, on screen and in its metadata, before you publish it.</p>
 
 <p align="center">
   <img alt="python" src="https://img.shields.io/badge/python-3.9%2B-3776ab">
@@ -12,18 +16,18 @@
 
 Teams record demos, tutorials and bug repros and ship them. The pixels get a
 quick look; the rest doesn't. A single frame can show an API key in a terminal,
-an email in a notification, a token in a URL — and the file carries GPS tags,
+an email in a notification, a token in a URL. The file itself carries GPS tags,
 a device model, the account name baked in by the screen recorder.
 
 Tools that blur a region already exist. The gap this fills is **checking what a
 general vision model can still read**, and the **channels nobody looks at**:
 small on-screen text, reflections, and metadata.
 
-## What works now (v0.1)
+## What works now
 
-- **Metadata scan** — reads the container tags with ffprobe and flags GPS,
+- **Metadata scan**: reads the container tags with ffprobe and flags GPS,
   device make/model, author, serial and free-text comments.
-- **On-screen secret scan** — give it text pulled from the frames (your OCR or
+- **On-screen secret scan**: give it text pulled from the frames (your OCR or
   a vision model) and it finds API keys (OpenAI, AWS, GitHub, Google, Stripe,
   Slack), JWTs, private keys, cards (Luhn-checked), emails, Korean phone
   numbers and RRNs. Every hit is **masked in the report**, so the report never
@@ -59,13 +63,13 @@ leakcut scan-text frames.txt --json        # scan a text file alone
 leakcut cover demo.mp4 -o clean.mp4 --text frames.txt   # strip metadata + plan covers
 ```
 
-`frames.txt` is whatever text you got out of the frames — run your own OCR or a
+`frames.txt` is whatever text you got out of the frames. Run your own OCR or a
 vision model over the video and save the text. The exit code is non-zero when
 something leaks, so it drops into CI.
 
 `cover` writes `clean.mp4` with every container tag removed (and re-reads it to
 confirm), then prints a table: for each on-screen secret, a **safe fake to paste
-over it** — a redaction that still looks like a real demo, not a black bar.
+over it**: a redaction that still looks like a real demo, not a black bar.
 
 ## Pixel boxes with OCR (optional)
 
@@ -96,7 +100,7 @@ for frame in sample_frames("demo.mp4", "frames/", fps=1):
 
 The real OCR call needs the Cloud Vision API enabled and a standard API key. Keys
 bound to a service account (`AQ.…`) get a 401 from Vision. **Cost:** Vision's first 1,000 images per month are free,
-then $1.50 per 1,000 — one sampled frame is one image, so a short demo sampled a
+then $1.50 per 1,000. One sampled frame is one image, so a short demo sampled a
 few times a second stays free. Everything except that one call runs offline, and
 the tests replay a saved response (`SavedVisionClient`) so no key is needed to
 develop against it.
@@ -104,10 +108,10 @@ develop against it.
 **The OCR engine is swappable.** Anything with `.boxes(path) -> list[TextBox]`
 works, so you are not tied to Cloud Vision:
 
-- `GoogleVisionClient` — cloud, best on messy frames, needs a key.
-- `TesseractClient` — local, free, offline (`pip install 'leakcut[tesseract]'`
+- `GoogleVisionClient`: cloud, best on messy frames, needs a key.
+- `TesseractClient`: local, free, offline (`pip install 'leakcut[tesseract]'`
   plus the tesseract binary); good enough for clean terminal/editor text.
-- your own — wrap any OCR in a tiny class and pass it in.
+- your own: wrap any OCR in a tiny class and pass it in.
 
 Note that metadata stripping and verification need no OCR at all; OCR is only for
 locating on-screen text to box.
@@ -115,7 +119,7 @@ locating on-screen text to box.
 ## Cover the lower face (lip-reading) (optional, v0.4)
 
 Someone can read a password or PIN off the speaker's lips. leakcut covers the
-**whole lower face**, not a tight mouth box — lip-reading models read cheeks and
+**whole lower face**, not a tight mouth box. Lip-reading models read cheeks and
 jaw too ([arXiv 2003.03206](https://arxiv.org/pdf/2003.03206)).
 
 ```bash
@@ -138,7 +142,7 @@ leakcut cover-frame frame.png --cover screen,mouth --vision-json saved.json --mo
 leakcut cover-frame frame.png --cover mouth --mouth blur -o out.png     # lower face only
 ```
 
-`CoverConfig` is the same choice in code — `metadata`, `screen`, `mouth` today;
+`CoverConfig` is the same choice in code: `metadata`, `screen`, `mouth` today;
 `key_sound` and `reflection` are measured but not auto-covered yet.
 
 ```python

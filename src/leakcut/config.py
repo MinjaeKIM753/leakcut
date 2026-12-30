@@ -46,5 +46,5 @@ class CoverConfig:
             key = (name or "").strip().lower()
             if not key:
                 continue
-            chosen.add(Leak(key))  # ValueError on an unknown name — caught by the CLI
+            chosen.add(Leak(key))  # ValueError on an unknown name, caught by the CLI
         return cls(leaks=chosen or set(COVERABLE), **kw)

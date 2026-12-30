@@ -3,7 +3,7 @@
 Two clients share one interface so the rest of leakcut never cares which is in
 use:
 
-- `SavedVisionClient` replays a saved JSON response — no network, no key. The
+- `SavedVisionClient` replays a saved JSON response: no network, no key. The
   tests and offline development run on this.
 - `GoogleVisionClient` calls Cloud Vision for real. It takes the key from
   `GOOGLE_VISION_API_KEY`; with none set it sends no key, for setups where a
@@ -49,7 +49,7 @@ class SavedVisionClient:
 
 
 class TesseractClient:
-    """Local OCR with Tesseract — no key, no cloud, no cost, works offline.
+    """Local OCR with Tesseract: no key, no cloud, no cost, works offline.
 
     The point of the `VisionClient` interface is that the OCR engine is swappable.
     This is the free, local option: install Tesseract and `pytesseract`, and leakcut
