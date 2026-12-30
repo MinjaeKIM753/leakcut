@@ -13,7 +13,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "pillow"]
-vision = ["pillow"]   # only the image compositing needs this; core stays dep-free
+vision = ["pillow"]            # image compositing; cloud OCR needs only a key
+tesseract = ["pillow", "pytesseract"]   # local, free, offline OCR (plus the tesseract binary)
 
 [project.scripts]
 leakcut = "leakcut.cli:main"

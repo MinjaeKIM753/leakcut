@@ -98,6 +98,17 @@ few times a second stays free. Everything except that one call runs offline, and
 the tests replay a saved response (`SavedVisionClient`) so no key is needed to
 develop against it.
 
+**The OCR engine is swappable.** Anything with `.boxes(path) -> list[TextBox]`
+works, so you are not tied to Cloud Vision:
+
+- `GoogleVisionClient` — cloud, best on messy frames, needs a key.
+- `TesseractClient` — local, free, offline (`pip install 'leakcut[tesseract]'`
+  plus the tesseract binary); good enough for clean terminal/editor text.
+- your own — wrap any OCR in a tiny class and pass it in.
+
+Note that metadata stripping and verification need no OCR at all; OCR is only for
+locating on-screen text to box.
+
 ```python
 from leakcut import scan_text
 for hit in scan_text(open("frames.txt", encoding="utf-8").read()):

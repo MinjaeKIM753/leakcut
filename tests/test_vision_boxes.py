@@ -64,3 +64,27 @@ def test_compose_covers_the_region(tmp_path):
     assert covered.getpixel((200, 18)) == (255, 0, 0)
     # a pixel outside any secret box is untouched
     assert covered.getpixel((410, 85)) == (255, 255, 255)
+
+
+def test_any_ocr_client_plugs_in():
+    # The interface is just .boxes(path) -> List[TextBox]; any OCR can supply it.
+    from leakcut.boxes import TextBox
+    from leakcut import secrets_in_boxes
+
+    class MyOCR:
+        def boxes(self, image_path):
+            return [TextBox("token ghp_" + "a" * 36, (0, 0, 50, 10))]
+
+    places = secrets_in_boxes(MyOCR().boxes("x.png"))
+    assert places and places[0].hit.kind == "github_token"
+
+
+def test_tesseract_client_is_importable_and_degrades():
+    # Importable without the engine installed; errors clearly only when used.
+    from leakcut import TesseractClient
+    c = TesseractClient()
+    import importlib.util
+    if importlib.util.find_spec("pytesseract") is None:
+        import pytest
+        with pytest.raises(RuntimeError):
+            c.boxes("nope.png")

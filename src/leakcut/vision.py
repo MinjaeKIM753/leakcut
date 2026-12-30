@@ -46,6 +46,43 @@ class SavedVisionClient:
         return parse_vision_response(resp)
 
 
+class TesseractClient:
+    """Local OCR with Tesseract — no key, no cloud, no cost, works offline.
+
+    The point of the `VisionClient` interface is that the OCR engine is swappable.
+    This is the free, local option: install Tesseract and `pytesseract`, and leakcut
+    never leaves the machine. Cloud Vision reads messy frames better, but for clean
+    terminal/editor text Tesseract is usually enough.
+    """
+
+    def __init__(self, lang: str = "eng", min_conf: int = 40) -> None:
+        self.lang = lang
+        self.min_conf = min_conf
+
+    def boxes(self, image_path: str) -> List[TextBox]:
+        try:
+            import pytesseract  # noqa: WPS433
+            from PIL import Image  # noqa: WPS433
+        except ImportError as e:  # pragma: no cover
+            raise RuntimeError("TesseractClient needs pytesseract + Pillow: "
+                               "pip install 'leakcut[tesseract]' and install the tesseract binary") from e
+        data = pytesseract.image_to_data(Image.open(image_path), lang=self.lang,
+                                         output_type=pytesseract.Output.DICT)
+        out: List[TextBox] = []
+        for i, text in enumerate(data["text"]):
+            if not text.strip():
+                continue
+            try:
+                if float(data["conf"][i]) < self.min_conf:
+                    continue
+            except (ValueError, KeyError):
+                pass
+            x, y = data["left"][i], data["top"][i]
+            w, h = data["width"][i], data["height"][i]
+            out.append(TextBox(text=text, box=(x, y, x + w, y + h)))
+        return out
+
+
 class GoogleVisionClient:
     """Call Cloud Vision images:annotate. Sends no key — the proxy injects it."""
 
